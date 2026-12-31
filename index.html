@@ -1,0 +1,122 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101013">
+  <title>천의(天意) | L.star Webtoon</title>
+  <style>
+    * { box-sizing: border-box }
+    html { background: #101013; color-scheme: dark }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100svh;
+      display: flex; flex-direction: column; background: #101013;
+      font: 0/0 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+      color: #fffaf4;
+    }
+    [hidden], #reader:empty { display: none !important }
+    #reader { flex: none; width: min(100%, 820px); margin: auto }
+    #reader img { width: 100%; height: auto; display: block; font: 16px/1.5 sans-serif }
+    #reader img:only-child.fit { max-height: 100vh; max-height: 100svh; object-fit: contain }
+    #reader .failed { padding: 28px; font: 16px/1.7 system-ui; text-align: center }
+    #notice, noscript {
+      flex: none; width: min(100%, 540px); margin: auto; padding: 44px 24px;
+      text-align: center; font: 16px/1.7 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+      word-break: keep-all;
+    }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 13px;
+      font-size: 12px; font-weight: 600; letter-spacing: .2em; color: #e6d9c5 }
+    .brand::before, .brand::after { content: ""; width: 32px; height: 1px; background: #705947 }
+    h1 { margin: 34px 0 30px; font: 700 clamp(68px, 19vw, 94px)/1.1 "Songti SC", "Batang", serif;
+      letter-spacing: -.04em }
+    h1 span { color: #f05549; font: 30%/1 serif; vertical-align: top; margin-left: .15em }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.04em }
+    p { color: #c3c1c4; margin: 10px auto 0; max-width: 340px; font-size: 15px }
+    label { display: inline-block; position: relative; margin-top: 24px; padding: 12px 27px;
+      color: #18151a; background: #fff8ec; font-weight: 650; border-radius: 40px; cursor: pointer }
+    label:focus-within { outline: 3px solid #f05549; outline-offset: 4px }
+    input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+    #retry { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; border: 1px solid #ffffff50;
+      color: white; background: #15151be0; border-radius: 24px; padding: 11px 17px;
+      cursor: pointer; font: 500 14px/1.4 system-ui }
+  </style>
+</head>
+<body>
+  <!-- GitHub Pages가 게시할 때 파일 경로를 채웁니다. -->
+  <template id="files">{% for file in site.static_files %}<span>{{ file.path | escape }}</span>{% endfor %}</template>
+  <main id="reader" aria-label="천의 웹툰"></main>
+  <section id="notice" hidden>
+    <div class="brand">L.STAR WEBTOON</div>
+    <h1 aria-label="천의">天意<span aria-hidden="true">✦</span></h1>
+    <h2 id="heading">공개 준비 중입니다</h2>
+    <div id="local" hidden>
+      <p>여기서 고른 그림은 이 기기에서만 보여요. 사이트에 게시하려면 이 파일과 그림을 GitHub 저장소의 같은 위치에 올려 주세요.</p>
+      <label>그림 미리 보기<input id="pick" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif"></label>
+      <p id="tip" role="status"></p>
+    </div>
+  </section>
+  <button hidden id="retry" type="button">다시 고르기</button>
+  <noscript>그림을 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+  <script>
+  (() => {
+    const byId = id => document.getElementById(id);
+    const reader = byId('reader');
+    const all = Array.from(byId('files').content.querySelectorAll('span'), el => el.textContent);
+    const unbuilt = all.length === 1 && all[0].includes('file.path | escape') && all[0].startsWith('{');
+    const supported = name => /\.(?:jpe?g|png|webp|avif|gif)$/i.test(name);
+    const names = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' });
+    const compare = (a,b) => names.compare(a.name,b.name) || a.name.localeCompare(b.name);
+    const publicFiles = all.map(path => path.replace(/^\/+/, ''))
+      .filter(name => !name.includes('/') && !/^[._]/.test(name) && supported(name))
+      .map(name => ({ name, url: './' + encodeURIComponent(name) }));
+    function show(items) {
+      reader.replaceChildren();
+      byId('notice').hidden = !!items.length;
+      const fragment = document.createDocumentFragment();
+      items.sort(compare).forEach(({url}, i) => {
+        const img = new Image();
+        img.alt = items.length === 1 ? '천의 웹툰' : '천의 웹툰 ' + (i + 1) + '번째 그림';
+        if (i === 0) img.setAttribute('fetchpriority','high');
+        else if (i > 1) img.loading = 'lazy';
+        img.addEventListener('load', () => {
+          if (items.length === 1 && img.naturalHeight <= img.naturalWidth * 1.85) {
+            img.classList.add('fit');
+          }
+        });
+        img.addEventListener('error', () => {
+          const error = document.createElement('div');
+          error.className = 'failed';
+          error.textContent = img.alt + '을 불러올 수 없어요.';
+          img.replaceWith(error);
+        });
+        img.src = url;
+        fragment.append(img);
+      });
+      reader.append(fragment);
+    }
+    show(publicFiles);
+    if (!unbuilt) return;
+    const firstNode = document.body.firstChild;
+    if (firstNode && firstNode.nodeType === 3 && firstNode.textContent.trim().startsWith('---')) firstNode.remove();
+    byId('heading').textContent = '천의 웹툰 미리보기';
+    byId('local').hidden = false;
+    const picker = byId('pick');
+    let previews = [];
+    picker.addEventListener('change', () => {
+      previews.forEach(p => URL.revokeObjectURL(p.url));
+      previews = Array.from(picker.files).filter(f => supported(f.name))
+        .map(f => ({ name: f.name, url: URL.createObjectURL(f) }));
+      byId('tip').textContent = previews.length ? '' : 'JPG, PNG, WebP, GIF, AVIF 파일을 골라 주세요.';
+      byId('retry').hidden = !previews.length;
+      show(previews);
+      window.scrollTo(0,0);
+      picker.value = '';
+    });
+    byId('retry').addEventListener('click', () => picker.click());
+  })();
+  </script>
+</body>
+</html>
